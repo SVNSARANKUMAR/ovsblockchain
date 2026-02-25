@@ -71,6 +71,13 @@ function Header({ isAuthenticated, isAdmin, hasCitizenProfile, viewAs, setViewAs
                 <div className="text-sm bg-slate-700/50 backdrop-blur-sm px-4 py-2 rounded-xl border border-slate-600">
                   <p className="font-mono text-blue-400 font-semibold">{principal.substring(0, 10)}...</p>
                 </div>
+                <button 
+                  onClick={() => setCurrentView('settings')}
+                  className="px-4 py-2 rounded-lg text-slate-300 hover:bg-slate-700/50 border border-slate-700 hover:border-slate-600 transition-all"
+                  title="Settings"
+                >
+                  ⚙️
+                </button>
               </>
             )}
             

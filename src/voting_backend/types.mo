@@ -66,7 +66,7 @@ module {
         
         // Government ID
         aadhaarNumber : Text;
-        voterIdNumber : ?Text;
+        voterIdNumber : Text;
         
         // Address
         addressLine1 : Text;
@@ -242,5 +242,24 @@ module {
         totalElections : Nat;
         activeElections : Nat;
         totalVotesCast : Nat;
+    };
+
+    // Biometric credential storage
+    public type BiometricCredential = {
+        credentialId : Text;
+        principal : Principal;
+        clientDataJSON : Text;
+        attestationObject : Text;
+        enrolledAt : Time.Time;
+        lastVerified : ?Time.Time;
+        isActive : Bool;
+    };
+
+    // Biometric verification request
+    public type BiometricVerificationRequest = {
+        credentialId : Text;
+        clientDataJSON : Text;
+        authenticatorData : Text;
+        signature : Text;
     };
 }

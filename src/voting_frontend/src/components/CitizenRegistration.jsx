@@ -6,6 +6,7 @@ function CitizenRegistration() {
     fullName: '',
     dateOfBirth: '',
     aadhaarNumber: '',
+    voterIdNumber: '',
     mobileNumber: '',
     addressLine1: '',
     addressLine2: '',
@@ -64,7 +65,8 @@ function CitizenRegistration() {
         address: address,
         gender: gender,
         aadhaarPhotoUrl: formData.aadhaarPhotoUrl || 'https://via.placeholder.com/150',
-        photoUrl: formData.photoUrl || 'https://via.placeholder.com/150'
+        photoUrl: formData.photoUrl || 'https://via.placeholder.com/150',
+        voterIdNumber: formData.voterIdNumber
       };
 
       console.log('📝 Submitting registration:', registrationData);
@@ -81,6 +83,7 @@ function CitizenRegistration() {
           fullName: '',
           dateOfBirth: '',
           aadhaarNumber: '',
+          voterIdNumber: '',
           mobileNumber: '',
           addressLine1: '',
           addressLine2: '',
@@ -177,6 +180,19 @@ function CitizenRegistration() {
               maxLength="12"
               className="input"
               placeholder="12 digit Aadhaar number"
+            />
+          </div>
+
+          <div>
+            <label className="label">Voter ID Number *</label>
+            <input
+              type="text"
+              name="voterIdNumber"
+              value={formData.voterIdNumber}
+              onChange={handleChange}
+              required
+              className="input"
+              placeholder="Your Voter ID / EPIC Number"
             />
           </div>
 

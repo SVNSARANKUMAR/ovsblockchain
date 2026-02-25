@@ -11,7 +11,7 @@ let actor = null;
 // Get canister ID from environment or use local
 const canisterId = process.env.CANISTER_ID_VOTING_BACKEND ||
     process.env.VOTING_BACKEND_CANISTER_ID ||
-    'u6s2n-gx777-77774-qaaba-cai'; // Default local canister ID
+    'uxrrr-q7777-77774-qaaaq-cai'; // Default local canister ID
 
 export const initAuth = async () => {
     authClient = await AuthClient.create();
@@ -34,7 +34,7 @@ export const login = async () => {
             }
 
             const identityProvider = isLocal
-                ? `http://uxrrr-q7777-77774-qaaaq-cai.localhost:4943`
+                ? `http://uqqxf-5h777-77774-qaaaa-cai.localhost:4943`
                 : 'https://identity.ic0.app';
 
             console.log('✅ Identity Provider:', identityProvider);
@@ -152,7 +152,8 @@ export const registerCitizen = async (data) => {
             data.address,
             data.gender,
             data.aadhaarPhotoUrl,
-            data.photoUrl
+            data.photoUrl,
+            data.voterIdNumber
         );
         console.log('📡 Backend response:', result);
         return result;
@@ -281,5 +282,159 @@ export const getSystemInfo = async () => {
     } catch (error) {
         console.error('Error getting system info:', error);
         throw error;
+    }
+};
+
+// ============ BIOMETRIC AUTHENTICATION ============
+
+export const enrollBiometricCredential = async (credentialData) => {
+    try {
+        console.log('🔐 Enrolling biometric credential on blockchain...');
+        
+        if (!actor) {
+            console.error('❌ Actor not initialized');
+            return { err: 'Actor not initialized' };
+        }
+
+        // Call backend to enroll biometric
+        const result = await actor.enrollBiometricCredential(
+            credentialData.id,
+            credentialData.response.clientDataJSON,
+            credentialData.response.attestationObject
+        );
+
+        if (result.ok) {
+            console.log('✅ Biometric enrolled on blockchain:', result.ok);
+            
+            // Also store locally for quick access
+            localStorage.setItem('biometric_session', JSON.stringify({
+                verified: true,
+                timestamp: Date.now(),
+                credentialId: credentialData.id
+            }));
+            
+            return result;
+        } else {
+            console.error('❌ Backend enrollment failed:', result.err);
+            return result;
+        }
+    } catch (error) {
+        console.error('❌ Error enrolling biometric:', error);
+        return { err: error.message };
+    }
+};
+
+export const verifyBiometricCredential = async (credentialData) => {
+    try {
+        console.log('🔐 Verifying biometric credential on blockchain...');
+        
+        if (!actor) {
+            console.error('❌ Actor not initialized');
+            return { err: 'Actor not initialized' };
+        }
+
+        // Call backend to verify biometric
+        const result = await actor.verifyBiometricCredential({
+            credentialId: credentialData.credentialId,
+            clientDataJSON: credentialData.clientDataJSON,
+            authenticatorData: credentialData.authenticatorData,
+            signature: credentialData.signature
+        });
+
+        if (result.ok) {
+            console.log('✅ Biometric verification successful on blockchain');
+            
+            // Store biometric session
+            localStorage.setItem('biometric_session', JSON.stringify({
+                verified: true,
+                timestamp: Date.now(),
+                credentialId: credentialData.credentialId
+            }));
+
+            return result;
+        } else {
+            console.error('❌ Backend verification failed:', result.err);
+            return result;
+        }
+    } catch (error) {
+        console.error('❌ Error verifying biometric:', error);
+        return { err: error.message };
+    }
+};
+
+export const getBiometricStatus = async () => {
+    try {
+        console.log('🔍 Checking biometric status...');
+        
+        if (!actor) {
+            console.error('❌ Actor not initialized');
+            return { err: 'Actor not initialized' };
+        }
+
+        const result = await actor.getBiometricStatus();
+        return result;
+    } catch (error) {
+        console.error('❌ Error getting biometric status:', error);
+        return { err: error.message };
+    }
+};
+
+export const removeBiometricCredential = async () => {
+    try {
+        console.log('🗑️  Removing biometric credential...');
+        
+        if (!actor) {
+            console.error('❌ Actor not initialized');
+            return { err: 'Actor not initialized' };
+        }
+
+        const result = await actor.removeBiometricCredential();
+        
+        if (result.ok) {
+            localStorage.removeItem('biometric_session');
+        }
+        
+        return result;
+    } catch (error) {
+        console.error('❌ Error removing biometric:', error);
+        return { err: error.message };
+    }
+};
+
+export const isBiometricEnrolled = () => {
+    try {
+        return localStorage.getItem('biometric_enrolled') === 'true';
+    } catch (error) {
+        console.error('Error checking biometric enrollment:', error);
+        return false;
+    }
+};
+
+export const getBiometricSession = () => {
+    try {
+        const session = localStorage.getItem('biometric_session');
+        if (!session) return null;
+        
+        const sessionData = JSON.parse(session);
+        // Check if session is still valid (24 hours)
+        const maxAge = 24 * 60 * 60 * 1000;
+        if (Date.now() - sessionData.timestamp > maxAge) {
+            localStorage.removeItem('biometric_session');
+            return null;
+        }
+        
+        return sessionData;
+    } catch (error) {
+        console.error('Error getting biometric session:', error);
+        return null;
+    }
+};
+
+export const clearBiometricSession = () => {
+    try {
+        localStorage.removeItem('biometric_session');
+        console.log('✅ Biometric session cleared');
+    } catch (error) {
+        console.error('Error clearing biometric session:', error);
     }
 };

@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import * as api from './service';
 import Header from './components/Header';
 import Home from './components/Home';
+import BiometricAuth from './components/BiometricAuth';
 import CitizenRegistration from './components/CitizenRegistration';
 import VoterDashboard from './components/VoterDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import Elections from './components/Elections';
+import Settings from './components/Settings';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -16,6 +18,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [currentView, setCurrentView] = useState('home');
   const [systemInfo, setSystemInfo] = useState(null);
+  const [showBiometricSetup, setShowBiometricSetup] = useState(false);
 
   useEffect(() => {
     initApp();
@@ -172,10 +175,27 @@ function App() {
       
       <main className="container mx-auto px-6 py-12">
         {!isAuthenticated && currentView === 'home' && (
-          <Home 
-            onLogin={handleLogin}
-            systemInfo={systemInfo}
-          />
+          <>
+            <Home 
+              onLogin={handleLogin}
+              systemInfo={systemInfo}
+            />
+            
+            {api.isBiometricEnrolled() && (
+              <div className="mt-12 max-w-md mx-auto">
+                <h3 className="text-center text-slate-300 mb-4 font-semibold">Or continue with:</h3>
+                <BiometricAuth
+                  onSuccess={() => {
+                    console.log('✅ Biometric login successful');
+                    initApp();
+                  }}
+                  onError={(error) => {
+                    console.error('❌ Biometric auth error:', error);
+                  }}
+                />
+              </div>
+            )}
+          </>
         )}
         
         {!isAuthenticated && currentView === 'register' && (
@@ -227,6 +247,10 @@ function App() {
         
         {isAuthenticated && currentView === 'elections' && (
           <Elections isAdmin={isAdmin} />
+        )}
+
+        {isAuthenticated && currentView === 'settings' && (
+          <Settings />
         )}
       </main>
       

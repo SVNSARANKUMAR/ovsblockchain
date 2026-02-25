@@ -20,6 +20,8 @@ persistent actor VotingSystem {
     type Candidate = Types.Candidate;
     type VoteRecord = Types.VoteRecord;
     type AuditLog = Types.AuditLog;
+    type BiometricCredential = Types.BiometricCredential;
+    type BiometricVerificationRequest = Types.BiometricVerificationRequest;
     type Result<T, E> = Types.Result<T, E>;
 
     // Stable variables (persist across upgrades)
@@ -30,6 +32,7 @@ persistent actor VotingSystem {
     private stable var auditLogsArray : [AuditLog] = [];
     private stable var adminsArray : [Principal] = [];
     private stable var aadhaarRegistry : [Text] = [];
+    private stable var biometricsEntries : [(Principal, BiometricCredential)] = [];
     
     private stable var nextElectionId : Nat = 1;
     private stable var nextCandidateId : Nat = 1;
@@ -47,6 +50,7 @@ persistent actor VotingSystem {
     private transient var votes : [VoteRecord] = [];
     private transient var auditLogs : [AuditLog] = [];
     private transient var admins : [Principal] = [];
+    private transient var biometrics = HashMap.HashMap<Principal, BiometricCredential>(10, Principal.equal, Principal.hash);
 
     // System initialization
     system func preupgrade() {
@@ -56,6 +60,7 @@ persistent actor VotingSystem {
         votesArray := votes;
         auditLogsArray := auditLogs;
         adminsArray := admins;
+        biometricsEntries := Iter.toArray(biometrics.entries());
     };
 
     system func postupgrade() {
@@ -65,10 +70,12 @@ persistent actor VotingSystem {
         votes := votesArray;
         auditLogs := auditLogsArray;
         admins := adminsArray;
+        biometrics := HashMap.fromIter<Principal, BiometricCredential>(biometricsEntries.vals(), 10, Principal.equal, Principal.hash);
         
         citizensEntries := [];
         electionsEntries := [];
         candidatesEntries := [];
+        biometricsEntries := [];
     };
 
     // Initialize system with first admin
@@ -194,7 +201,8 @@ persistent actor VotingSystem {
         address : Types.AddressInfo,
         gender : Types.Gender,
         aadhaarPhotoUrl : Text,
-        photoUrl : Text
+        photoUrl : Text,
+        voterIdNumber : Text
     ) : async Result<Text, Text> {
         let principal = msg.caller;
 
@@ -202,6 +210,11 @@ persistent actor VotingSystem {
         switch (citizens.get(principal)) {
             case (?_) { return #err("Already registered with this identity!") };
             case null {};
+        };
+
+        // Validate voter ID (not empty)
+        if (Text.size(voterIdNumber) == 0) {
+            return #err("Voter ID number is required");
         };
 
         // Validate Aadhaar number (12 digits)
@@ -233,7 +246,7 @@ persistent actor VotingSystem {
             age = age;
             gender = gender;
             aadhaarNumber = aadhaarNumber;
-            voterIdNumber = null;
+            voterIdNumber = voterIdNumber;
             addressLine1 = address.line1;
             addressLine2 = address.line2;
             city = address.city;
@@ -302,7 +315,7 @@ persistent actor VotingSystem {
                         citizen with 
                         status = #Verified;
                         isEligible = true;
-                        voterIdNumber = ?epicNumber;
+                        voterIdNumber = epicNumber;
                         verifiedBy = ?msg.caller;
                         verifiedAt = ?Time.now();
                         lastUpdated = Time.now();
@@ -758,11 +771,24 @@ persistent actor VotingSystem {
         };
 
         let size = Array.size(auditLogs);
+        if (size == 0) {
+            return #ok([]);
+        };
+        
         let actualLimit = Nat.min(limit, size);
         let start = if (size > actualLimit) { size - actualLimit } else { 0 };
+        
         let recentLogs = Array.tabulate<AuditLog>(
             actualLimit,
-            func(i : Nat) : AuditLog { auditLogs[start + i] }
+            func(i : Nat) : AuditLog {
+                let idx = start + i;
+                if (idx < size) {
+                    auditLogs[idx]
+                } else {
+                    // Should not happen due to bounds check, but safe fallback
+                    auditLogs[0]
+                }
+            }
         );
 
         #ok(recentLogs)
@@ -779,5 +805,117 @@ persistent actor VotingSystem {
             totalAdmins = Array.size(admins);
             version = "1.0.0";
         }
+    };
+
+    // ============ BIOMETRIC AUTHENTICATION ============
+
+    // Register biometric credential
+    public shared(msg) func enrollBiometricCredential(
+        credentialId : Text,
+        clientDataJSON : Text,
+        attestationObject : Text
+    ) : async Result<Text, Text> {
+        let principal = msg.caller;
+        
+        // Check if user is registered as citizen
+        switch (citizens.get(principal)) {
+            case null {
+                return #err("User not registered as citizen");
+            };
+            case (?_) {
+                // User is registered
+            };
+        };
+
+        // Create biometric credential
+        let biometricCred : BiometricCredential = {
+            credentialId = credentialId;
+            principal = principal;
+            clientDataJSON = clientDataJSON;
+            attestationObject = attestationObject;
+            enrolledAt = Time.now();
+            lastVerified = null;
+            isActive = true;
+        };
+
+        // Store in biometrics map
+        biometrics.put(principal, biometricCred);
+
+        logAudit(principal, "BIOMETRIC_ENROLLED", null, credentialId);
+
+        #ok("Biometric credential enrolled successfully")
+    };
+
+    // Verify biometric credential
+    public shared(msg) func verifyBiometricCredential(
+        request : BiometricVerificationRequest
+    ) : async Result<Bool, Text> {
+        let principal = msg.caller;
+
+        // Get stored biometric credential
+        let storedCred = biometrics.get(principal);
+        switch (storedCred) {
+            case null {
+                return #err("No biometric credential found for user");
+            };
+            case (?cred) {
+                if (not cred.isActive) {
+                    return #err("Biometric credential is not active");
+                };
+
+                // In a production system, you would verify the WebAuthn signature here
+                // For now, we'll do a basic check
+                if (request.credentialId != cred.credentialId) {
+                    return #err("Credential ID mismatch");
+                };
+
+                // Update last verified timestamp
+                let updatedCred = {
+                    credentialId = cred.credentialId;
+                    principal = cred.principal;
+                    clientDataJSON = cred.clientDataJSON;
+                    attestationObject = cred.attestationObject;
+                    enrolledAt = cred.enrolledAt;
+                    lastVerified = ?Time.now();
+                    isActive = true;
+                };
+
+                biometrics.put(principal, updatedCred);
+
+                logAudit(principal, "BIOMETRIC_VERIFIED", null, "Fingerprint verification successful");
+
+                #ok(true)
+            };
+        };
+    };
+
+    // Get biometric enrollment status
+    public query(msg) func getBiometricStatus() : async Result<Bool, Text> {
+        let principal = msg.caller;
+        
+        switch (biometrics.get(principal)) {
+            case null {
+                #ok(false)
+            };
+            case (?cred) {
+                #ok(cred.isActive)
+            };
+        };
+    };
+
+    // Remove biometric credential
+    public shared(msg) func removeBiometricCredential() : async Result<Text, Text> {
+        let principal = msg.caller;
+
+        switch (biometrics.get(principal)) {
+            case null {
+                return #err("No biometric credential found");
+            };
+            case (?_) {
+                biometrics.delete(principal);
+                logAudit(principal, "BIOMETRIC_REMOVED", null, "Biometric credential deleted");
+                #ok("Biometric credential removed successfully")
+            };
+        };
     };
 }

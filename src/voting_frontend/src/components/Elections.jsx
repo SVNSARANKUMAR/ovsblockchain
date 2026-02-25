@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import * as api from '../service';
+import BiometricVerificationModal from './BiometricVerificationModal';
 
 function Elections({ isAdmin }) {
   const [elections, setElections] = useState([]);
@@ -9,6 +10,8 @@ function Elections({ isAdmin }) {
   const [hasVoted, setHasVoted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showAddCandidate, setShowAddCandidate] = useState(false);
+  const [showBiometricVerification, setShowBiometricVerification] = useState(false);
+  const [pendingVote, setPendingVote] = useState(null);
 
   useEffect(() => {
     loadElections();
@@ -56,17 +59,74 @@ function Elections({ isAdmin }) {
     }
 
     try {
-      const result = await api.castVote(selectedElection.id, candidateId);
+      setLoading(true);
+      
+      // Check if user is registered as citizen BEFORE biometric verification
+      console.log('🔍 Checking citizen status...');
+      const citizenProfile = await api.getMyCitizenProfile();
+      
+      if (citizenProfile.err) {
+        alert('❌ ' + citizenProfile.err + '\n\nPlease go to Dashboard → Register as Citizen first');
+        setLoading(false);
+        return;
+      }
+
+      // Check if citizen is verified
+      const status = citizenProfile.ok?.status;
+      if (status) {
+        const statusKey = Object.keys(status)[0];
+        if (statusKey !== 'Verified') {
+          alert('⏳ Your citizenship status: ' + statusKey + '\n\nPlease wait for "Verified" status by Election Officer before voting.');
+          setLoading(false);
+          return;
+        }
+      }
+
+      // All checks passed - show biometric verification modal
+      const candidate = candidates.find(c => c.id === candidateId);
+      setPendingVote({
+        candidateId: candidateId,
+        candidateName: candidate?.name || 'Unknown'
+      });
+      
+      setLoading(false);
+      setShowBiometricVerification(true);
+    } catch (error) {
+      console.error('Error checking voting eligibility:', error);
+      alert('❌ Error: ' + error.message + '\n\nPlease make sure you are registered as a citizen.');
+      setLoading(false);
+    }
+  };
+
+  const handleBiometricVerified = async () => {
+    if (!pendingVote) return;
+
+    try {
+      console.log('🗳️ Biometric verified. Casting vote...');
+      const result = await api.castVote(selectedElection.id, pendingVote.candidateId);
+      
+      setShowBiometricVerification(false);
+      setPendingVote(null);
+      
       if (result.ok) {
-        alert('✅ ' + result.ok);
+        alert('✅ Vote Cast Successfully!\n\n' + result.ok + '\n\nYour vote is now immutably recorded on the blockchain.');
         await loadElectionDetails();
+      } else if (result.err) {
+        alert('❌ Voting Failed!\n\n' + result.err);
       } else {
-        alert('❌ Error: ' + result.err);
+        alert('❌ Unexpected error while casting vote');
       }
     } catch (error) {
       console.error('Voting error:', error);
-      alert('Failed to cast vote');
+      setShowBiometricVerification(false);
+      setPendingVote(null);
+      alert('❌ Error Casting Vote:\n\n' + error.message);
     }
+  };
+
+  const handleBiometricCancelled = () => {
+    setShowBiometricVerification(false);
+    setPendingVote(null);
   };
 
   const handleStartVoting = async (electionId) => {
@@ -212,6 +272,16 @@ function Elections({ isAdmin }) {
 
   return (
     <div className="max-w-6xl mx-auto">
+      {/* Biometric Verification Modal */}
+      {showBiometricVerification && pendingVote && (
+        <BiometricVerificationModal
+          onVerified={handleBiometricVerified}
+          onCancel={handleBiometricCancelled}
+          candidateName={pendingVote.candidateName}
+          electionTitle={selectedElection?.title || 'Election'}
+        />
+      )}
+
       <button
         onClick={() => {
           setSelectedElection(null);
@@ -371,9 +441,10 @@ function Elections({ isAdmin }) {
                 {isVotingOpen && !hasVoted && !isAdmin && (
                   <button
                     onClick={() => handleVote(candidate.id)}
-                    className="btn btn-primary w-full mt-4"
+                    className="btn btn-primary w-full mt-4 flex items-center justify-center gap-2"
                   >
-                    Vote for {candidate.name}
+                    <span>👆</span>
+                    <span>Vote (Fingerprint Required)</span>
                   </button>
                 )}
 

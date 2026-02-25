@@ -1,4 +1,4 @@
-# Deployment Guide - Mainnet
+  # Deployment Guide - Mainnet
 
 This guide covers deploying your voting system to the Internet Computer mainnet.
 
