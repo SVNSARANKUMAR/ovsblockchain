@@ -11,7 +11,7 @@ let actor = null;
 // Get canister ID from environment or use local
 const canisterId = process.env.CANISTER_ID_VOTING_BACKEND ||
     process.env.VOTING_BACKEND_CANISTER_ID ||
-    'uxrrr-q7777-77774-qaaaq-cai'; // Default local canister ID
+    'u6s2n-gx777-77774-qaaba-cai'; // Default local canister ID
 
 export const initAuth = async () => {
     authClient = await AuthClient.create();
@@ -34,7 +34,7 @@ export const login = async () => {
             }
 
             const identityProvider = isLocal
-                ? `http://uqqxf-5h777-77774-qaaaa-cai.localhost:4943`
+                ? `http://uxrrr-q7777-77774-qaaaq-cai.localhost:4943`
                 : 'https://identity.ic0.app';
 
             console.log('✅ Identity Provider:', identityProvider);
@@ -290,7 +290,7 @@ export const getSystemInfo = async () => {
 export const enrollBiometricCredential = async (credentialData) => {
     try {
         console.log('🔐 Enrolling biometric credential on blockchain...');
-        
+
         if (!actor) {
             console.error('❌ Actor not initialized');
             return { err: 'Actor not initialized' };
@@ -305,14 +305,14 @@ export const enrollBiometricCredential = async (credentialData) => {
 
         if (result.ok) {
             console.log('✅ Biometric enrolled on blockchain:', result.ok);
-            
+
             // Also store locally for quick access
             localStorage.setItem('biometric_session', JSON.stringify({
                 verified: true,
                 timestamp: Date.now(),
                 credentialId: credentialData.id
             }));
-            
+
             return result;
         } else {
             console.error('❌ Backend enrollment failed:', result.err);
@@ -327,7 +327,7 @@ export const enrollBiometricCredential = async (credentialData) => {
 export const verifyBiometricCredential = async (credentialData) => {
     try {
         console.log('🔐 Verifying biometric credential on blockchain...');
-        
+
         if (!actor) {
             console.error('❌ Actor not initialized');
             return { err: 'Actor not initialized' };
@@ -343,7 +343,7 @@ export const verifyBiometricCredential = async (credentialData) => {
 
         if (result.ok) {
             console.log('✅ Biometric verification successful on blockchain');
-            
+
             // Store biometric session
             localStorage.setItem('biometric_session', JSON.stringify({
                 verified: true,
@@ -365,7 +365,7 @@ export const verifyBiometricCredential = async (credentialData) => {
 export const getBiometricStatus = async () => {
     try {
         console.log('🔍 Checking biometric status...');
-        
+
         if (!actor) {
             console.error('❌ Actor not initialized');
             return { err: 'Actor not initialized' };
@@ -382,18 +382,18 @@ export const getBiometricStatus = async () => {
 export const removeBiometricCredential = async () => {
     try {
         console.log('🗑️  Removing biometric credential...');
-        
+
         if (!actor) {
             console.error('❌ Actor not initialized');
             return { err: 'Actor not initialized' };
         }
 
         const result = await actor.removeBiometricCredential();
-        
+
         if (result.ok) {
             localStorage.removeItem('biometric_session');
         }
-        
+
         return result;
     } catch (error) {
         console.error('❌ Error removing biometric:', error);
@@ -414,7 +414,7 @@ export const getBiometricSession = () => {
     try {
         const session = localStorage.getItem('biometric_session');
         if (!session) return null;
-        
+
         const sessionData = JSON.parse(session);
         // Check if session is still valid (24 hours)
         const maxAge = 24 * 60 * 60 * 1000;
@@ -422,7 +422,7 @@ export const getBiometricSession = () => {
             localStorage.removeItem('biometric_session');
             return null;
         }
-        
+
         return sessionData;
     } catch (error) {
         console.error('Error getting biometric session:', error);

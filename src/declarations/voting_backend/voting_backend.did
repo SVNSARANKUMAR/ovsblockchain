@@ -15,40 +15,45 @@ type Statistics =
    totalVotesCast: nat;
    verifiedCitizens: nat;
  };
-type Result_7 = 
+type Result_8 = 
  variant {
    err: text;
    ok: nat;
  };
-type Result_6 = 
+type Result_7 = 
  variant {
    err: text;
    ok: vec principal;
  };
-type Result_5 = 
+type Result_6 = 
  variant {
    err: text;
    ok: vec AuditLog;
  };
-type Result_4 = 
+type Result_5 = 
  variant {
    err: text;
    ok: Election;
  };
-type Result_3 = 
+type Result_4 = 
  variant {
    err: text;
    ok: ElectionResults;
  };
-type Result_2 = 
+type Result_3 = 
  variant {
    err: text;
    ok: Citizen;
  };
-type Result_1 = 
+type Result_2 = 
  variant {
    err: text;
    ok: vec Citizen;
+ };
+type Result_1 = 
+ variant {
+   err: text;
+   ok: bool;
  };
 type Result = 
  variant {
@@ -160,7 +165,7 @@ type Citizen =
    status: VoterStatus;
    verifiedAt: opt Time;
    verifiedBy: opt principal;
-   voterIdNumber: opt text;
+   voterIdNumber: text;
    voterIdPhotoUrl: opt text;
  };
 type CandidateInput = 
@@ -193,6 +198,13 @@ type Candidate =
    photoUrl: text;
    votesReceived: nat;
  };
+type BiometricVerificationRequest = 
+ record {
+   authenticatorData: text;
+   clientDataJSON: text;
+   credentialId: text;
+   signature: text;
+ };
 type AuditLog = 
  record {
    action: text;
@@ -212,20 +224,23 @@ type AddressInfo =
  };
 service : {
   addAdmin: (newAdmin: principal) -> (Result);
-  addCandidate: (input: CandidateInput) -> (Result_7);
+  addCandidate: (input: CandidateInput) -> (Result_8);
   amIAdmin: () -> (bool) query;
   castVote: (electionId: nat, candidateId: nat) -> (Result);
-  createElection: (input: ElectionInput) -> (Result_7);
+  createElection: (input: ElectionInput) -> (Result_8);
   endVoting: (electionId: nat) -> (Result);
-  getAdmins: () -> (Result_6) query;
-  getAllCitizens: () -> (Result_1) query;
+  enrollBiometricCredential: (credentialId: text, clientDataJSON: text,
+   attestationObject: text) -> (Result);
+  getAdmins: () -> (Result_7) query;
+  getAllCitizens: () -> (Result_2) query;
   getAllElections: () -> (vec Election) query;
-  getAuditLogs: (limit: nat) -> (Result_5) query;
+  getAuditLogs: (limit: nat) -> (Result_6) query;
+  getBiometricStatus: () -> (Result_1) query;
   getCandidates: (electionId: nat) -> (vec Candidate) query;
-  getElection: (electionId: nat) -> (Result_4) query;
-  getElectionResults: (electionId: nat) -> (Result_3) query;
-  getMyCitizenProfile: () -> (Result_2) query;
-  getPendingCitizens: () -> (Result_1) query;
+  getElection: (electionId: nat) -> (Result_5) query;
+  getElectionResults: (electionId: nat) -> (Result_4) query;
+  getMyCitizenProfile: () -> (Result_3) query;
+  getPendingCitizens: () -> (Result_2) query;
   getStatistics: () -> (Statistics) query;
   getSystemInfo: () ->
    (record {
@@ -237,8 +252,11 @@ service : {
   initialize: () -> (Result);
   registerCitizen: (fullName: text, dateOfBirth: text, aadhaarNumber: 
    text, mobileNumber: text, address: AddressInfo, gender: Gender,
-   aadhaarPhotoUrl: text, photoUrl: text) -> (Result);
+   aadhaarPhotoUrl: text, photoUrl: text, voterIdNumber: text) -> (Result);
+  removeBiometricCredential: () -> (Result);
   startVoting: (electionId: nat) -> (Result);
+  verifyBiometricCredential: (request: BiometricVerificationRequest) ->
+   (Result_1);
   verifyCitizen: (citizenPrincipal: principal, approve: bool, voterIdNumber:
    opt text, rejectionReason: opt text) -> (Result);
 }

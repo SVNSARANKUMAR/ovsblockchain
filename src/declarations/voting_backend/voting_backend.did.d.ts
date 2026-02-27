@@ -17,6 +17,12 @@ export interface AuditLog {
   'details' : string,
   'actorPrincipal' : Principal,
 }
+export interface BiometricVerificationRequest {
+  'signature' : string,
+  'clientDataJSON' : string,
+  'authenticatorData' : string,
+  'credentialId' : string,
+}
 export interface Candidate {
   'id' : bigint,
   'age' : bigint,
@@ -52,7 +58,7 @@ export interface Citizen {
   'principal' : Principal,
   'isEligible' : boolean,
   'dateOfBirth' : string,
-  'voterIdNumber' : [] | [string],
+  'voterIdNumber' : string,
   'city' : string,
   'lastUpdated' : Time,
   'fullName' : string,
@@ -129,19 +135,21 @@ export type Gender = { 'Male' : null } |
   { 'Other' : null };
 export type Result = { 'ok' : string } |
   { 'err' : string };
-export type Result_1 = { 'ok' : Array<Citizen> } |
+export type Result_1 = { 'ok' : boolean } |
   { 'err' : string };
-export type Result_2 = { 'ok' : Citizen } |
+export type Result_2 = { 'ok' : Array<Citizen> } |
   { 'err' : string };
-export type Result_3 = { 'ok' : ElectionResults } |
+export type Result_3 = { 'ok' : Citizen } |
   { 'err' : string };
-export type Result_4 = { 'ok' : Election } |
+export type Result_4 = { 'ok' : ElectionResults } |
   { 'err' : string };
-export type Result_5 = { 'ok' : Array<AuditLog> } |
+export type Result_5 = { 'ok' : Election } |
   { 'err' : string };
-export type Result_6 = { 'ok' : Array<Principal> } |
+export type Result_6 = { 'ok' : Array<AuditLog> } |
   { 'err' : string };
-export type Result_7 = { 'ok' : bigint } |
+export type Result_7 = { 'ok' : Array<Principal> } |
+  { 'err' : string };
+export type Result_8 = { 'ok' : bigint } |
   { 'err' : string };
 export interface Statistics {
   'totalElections' : bigint,
@@ -158,20 +166,22 @@ export type VoterStatus = { 'Suspended' : null } |
   { 'Pending' : null };
 export interface _SERVICE {
   'addAdmin' : ActorMethod<[Principal], Result>,
-  'addCandidate' : ActorMethod<[CandidateInput], Result_7>,
+  'addCandidate' : ActorMethod<[CandidateInput], Result_8>,
   'amIAdmin' : ActorMethod<[], boolean>,
   'castVote' : ActorMethod<[bigint, bigint], Result>,
-  'createElection' : ActorMethod<[ElectionInput], Result_7>,
+  'createElection' : ActorMethod<[ElectionInput], Result_8>,
   'endVoting' : ActorMethod<[bigint], Result>,
-  'getAdmins' : ActorMethod<[], Result_6>,
-  'getAllCitizens' : ActorMethod<[], Result_1>,
+  'enrollBiometricCredential' : ActorMethod<[string, string, string], Result>,
+  'getAdmins' : ActorMethod<[], Result_7>,
+  'getAllCitizens' : ActorMethod<[], Result_2>,
   'getAllElections' : ActorMethod<[], Array<Election>>,
-  'getAuditLogs' : ActorMethod<[bigint], Result_5>,
+  'getAuditLogs' : ActorMethod<[bigint], Result_6>,
+  'getBiometricStatus' : ActorMethod<[], Result_1>,
   'getCandidates' : ActorMethod<[bigint], Array<Candidate>>,
-  'getElection' : ActorMethod<[bigint], Result_4>,
-  'getElectionResults' : ActorMethod<[bigint], Result_3>,
-  'getMyCitizenProfile' : ActorMethod<[], Result_2>,
-  'getPendingCitizens' : ActorMethod<[], Result_1>,
+  'getElection' : ActorMethod<[bigint], Result_5>,
+  'getElectionResults' : ActorMethod<[bigint], Result_4>,
+  'getMyCitizenProfile' : ActorMethod<[], Result_3>,
+  'getPendingCitizens' : ActorMethod<[], Result_2>,
   'getStatistics' : ActorMethod<[], Statistics>,
   'getSystemInfo' : ActorMethod<
     [],
@@ -180,10 +190,25 @@ export interface _SERVICE {
   'hasVoted' : ActorMethod<[bigint], boolean>,
   'initialize' : ActorMethod<[], Result>,
   'registerCitizen' : ActorMethod<
-    [string, string, string, string, AddressInfo, Gender, string, string],
+    [
+      string,
+      string,
+      string,
+      string,
+      AddressInfo,
+      Gender,
+      string,
+      string,
+      string,
+    ],
     Result
   >,
+  'removeBiometricCredential' : ActorMethod<[], Result>,
   'startVoting' : ActorMethod<[bigint], Result>,
+  'verifyBiometricCredential' : ActorMethod<
+    [BiometricVerificationRequest],
+    Result_1
+  >,
   'verifyCitizen' : ActorMethod<
     [Principal, boolean, [] | [string], [] | [string]],
     Result

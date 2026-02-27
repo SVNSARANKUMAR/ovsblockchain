@@ -12,7 +12,7 @@ export const idlFactory = ({ IDL }) => {
     'party' : IDL.Text,
     'partySymbol' : IDL.Text,
   });
-  const Result_7 = IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text });
+  const Result_8 = IDL.Variant({ 'ok' : IDL.Nat, 'err' : IDL.Text });
   const Time = IDL.Int;
   const ElectionLevel = IDL.Variant({
     'State' : IDL.Null,
@@ -37,7 +37,7 @@ export const idlFactory = ({ IDL }) => {
     'electionType' : ElectionType,
     'constituency' : IDL.Text,
   });
-  const Result_6 = IDL.Variant({
+  const Result_7 = IDL.Variant({
     'ok' : IDL.Vec(IDL.Principal),
     'err' : IDL.Text,
   });
@@ -59,7 +59,7 @@ export const idlFactory = ({ IDL }) => {
     'principal' : IDL.Principal,
     'isEligible' : IDL.Bool,
     'dateOfBirth' : IDL.Text,
-    'voterIdNumber' : IDL.Opt(IDL.Text),
+    'voterIdNumber' : IDL.Text,
     'city' : IDL.Text,
     'lastUpdated' : Time,
     'fullName' : IDL.Text,
@@ -79,7 +79,7 @@ export const idlFactory = ({ IDL }) => {
     'verifiedAt' : IDL.Opt(Time),
     'verifiedBy' : IDL.Opt(IDL.Principal),
   });
-  const Result_1 = IDL.Variant({ 'ok' : IDL.Vec(Citizen), 'err' : IDL.Text });
+  const Result_2 = IDL.Variant({ 'ok' : IDL.Vec(Citizen), 'err' : IDL.Text });
   const ElectionStatus = IDL.Variant({
     'VotingClosed' : IDL.Null,
     'VotingOpen' : IDL.Null,
@@ -114,7 +114,8 @@ export const idlFactory = ({ IDL }) => {
     'details' : IDL.Text,
     'actorPrincipal' : IDL.Principal,
   });
-  const Result_5 = IDL.Variant({ 'ok' : IDL.Vec(AuditLog), 'err' : IDL.Text });
+  const Result_6 = IDL.Variant({ 'ok' : IDL.Vec(AuditLog), 'err' : IDL.Text });
+  const Result_1 = IDL.Variant({ 'ok' : IDL.Bool, 'err' : IDL.Text });
   const Candidate = IDL.Record({
     'id' : IDL.Nat,
     'age' : IDL.Nat,
@@ -131,7 +132,7 @@ export const idlFactory = ({ IDL }) => {
     'party' : IDL.Text,
     'partySymbol' : IDL.Text,
   });
-  const Result_4 = IDL.Variant({ 'ok' : Election, 'err' : IDL.Text });
+  const Result_5 = IDL.Variant({ 'ok' : Election, 'err' : IDL.Text });
   const ElectionResults = IDL.Record({
     'status' : ElectionStatus,
     'electionTitle' : IDL.Text,
@@ -140,8 +141,8 @@ export const idlFactory = ({ IDL }) => {
     'electionId' : IDL.Nat,
     'candidates' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Text, IDL.Text, IDL.Nat)),
   });
-  const Result_3 = IDL.Variant({ 'ok' : ElectionResults, 'err' : IDL.Text });
-  const Result_2 = IDL.Variant({ 'ok' : Citizen, 'err' : IDL.Text });
+  const Result_4 = IDL.Variant({ 'ok' : ElectionResults, 'err' : IDL.Text });
+  const Result_3 = IDL.Variant({ 'ok' : Citizen, 'err' : IDL.Text });
   const Statistics = IDL.Record({
     'totalElections' : IDL.Nat,
     'verifiedCitizens' : IDL.Nat,
@@ -158,22 +159,34 @@ export const idlFactory = ({ IDL }) => {
     'state' : IDL.Text,
     'pincode' : IDL.Text,
   });
+  const BiometricVerificationRequest = IDL.Record({
+    'signature' : IDL.Text,
+    'clientDataJSON' : IDL.Text,
+    'authenticatorData' : IDL.Text,
+    'credentialId' : IDL.Text,
+  });
   return IDL.Service({
     'addAdmin' : IDL.Func([IDL.Principal], [Result], []),
-    'addCandidate' : IDL.Func([CandidateInput], [Result_7], []),
+    'addCandidate' : IDL.Func([CandidateInput], [Result_8], []),
     'amIAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'castVote' : IDL.Func([IDL.Nat, IDL.Nat], [Result], []),
-    'createElection' : IDL.Func([ElectionInput], [Result_7], []),
+    'createElection' : IDL.Func([ElectionInput], [Result_8], []),
     'endVoting' : IDL.Func([IDL.Nat], [Result], []),
-    'getAdmins' : IDL.Func([], [Result_6], ['query']),
-    'getAllCitizens' : IDL.Func([], [Result_1], ['query']),
+    'enrollBiometricCredential' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text],
+        [Result],
+        [],
+      ),
+    'getAdmins' : IDL.Func([], [Result_7], ['query']),
+    'getAllCitizens' : IDL.Func([], [Result_2], ['query']),
     'getAllElections' : IDL.Func([], [IDL.Vec(Election)], ['query']),
-    'getAuditLogs' : IDL.Func([IDL.Nat], [Result_5], ['query']),
+    'getAuditLogs' : IDL.Func([IDL.Nat], [Result_6], ['query']),
+    'getBiometricStatus' : IDL.Func([], [Result_1], ['query']),
     'getCandidates' : IDL.Func([IDL.Nat], [IDL.Vec(Candidate)], ['query']),
-    'getElection' : IDL.Func([IDL.Nat], [Result_4], ['query']),
-    'getElectionResults' : IDL.Func([IDL.Nat], [Result_3], ['query']),
-    'getMyCitizenProfile' : IDL.Func([], [Result_2], ['query']),
-    'getPendingCitizens' : IDL.Func([], [Result_1], ['query']),
+    'getElection' : IDL.Func([IDL.Nat], [Result_5], ['query']),
+    'getElectionResults' : IDL.Func([IDL.Nat], [Result_4], ['query']),
+    'getMyCitizenProfile' : IDL.Func([], [Result_3], ['query']),
+    'getPendingCitizens' : IDL.Func([], [Result_2], ['query']),
     'getStatistics' : IDL.Func([], [Statistics], ['query']),
     'getSystemInfo' : IDL.Func(
         [],
@@ -198,11 +211,18 @@ export const idlFactory = ({ IDL }) => {
           Gender,
           IDL.Text,
           IDL.Text,
+          IDL.Text,
         ],
         [Result],
         [],
       ),
+    'removeBiometricCredential' : IDL.Func([], [Result], []),
     'startVoting' : IDL.Func([IDL.Nat], [Result], []),
+    'verifyBiometricCredential' : IDL.Func(
+        [BiometricVerificationRequest],
+        [Result_1],
+        [],
+      ),
     'verifyCitizen' : IDL.Func(
         [IDL.Principal, IDL.Bool, IDL.Opt(IDL.Text), IDL.Opt(IDL.Text)],
         [Result],
